@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   // The five organisation archetypes and how the Strategy grid points to them. These are working hypotheses from the research brief
-  // (v2, 14 Nov 2026), not validated findings. Everything the recommendation scores comes from this table, so it can be recalibrated here.
+  // (v2, 14 Nov 2026), revised 1 Dec 2026 against published evidence. They are not validated findings. Everything the recommendation scores comes from this table, so it can be recalibrated here.
   var LIST = [
     { id: 'A', name: 'Governed hub' },
     { id: 'B', name: 'Hub and spoke' },
@@ -11,17 +11,37 @@
   ];
   // Starter row x starter column -> [first choice, second choice]. Rows: SR01 Build brand and trust, SR02 Win new customers, SR03 Grow existing customers.
   // Columns: SC01 Speed, SC02 Quality, SC03 Cost.
+  // Revised 1 Dec 2026 after testing the grid against published evidence (see the evidence test report). Where no published source supports a pairing the cell is rated
+  // "Untested". Model D (Fixed base with assembled crews) has no published support and was removed as a first choice. Every cell remains a hypothesis, editable on the Rules tab.
   var CELLS = {
-    'SR01|SC01': ['B', 'A'], 'SR01|SC02': ['D', 'A'], 'SR01|SC03': ['A', 'D'],
-    'SR02|SC01': ['E', 'C'], 'SR02|SC02': ['B', 'C'], 'SR02|SC03': ['D', 'E'],
-    'SR03|SC01': ['D', 'C'], 'SR03|SC02': ['B', 'C'], 'SR03|SC03': ['C', 'D']
+    'SR01|SC01': ['B', 'A'], 'SR01|SC02': ['A', 'B'], 'SR01|SC03': ['A', 'C'],
+    'SR02|SC01': ['E', 'C'], 'SR02|SC02': ['B', 'C'], 'SR02|SC03': ['E', 'C'],
+    'SR03|SC01': ['C', 'E'], 'SR03|SC02': ['B', 'C'], 'SR03|SC03': ['C', 'A']
   };
+  var DEFAULT_CELLS = JSON.parse(JSON.stringify(CELLS));
   var NOTES = {
     'SR01|SC01': 'Speed on brand and trust leans towards control, so hub and spoke first, then the governed hub.',
+    'SR01|SC02': 'Quality on brand and trust suits central standards, so the governed hub first, then hub and spoke.',
+    'SR01|SC03': 'Cost on brand and trust suits central control, so the governed hub first, then pods on a shared platform.',
     'SR02|SC01': 'Speed on winning new customers suits the orchestrator-led lean team, then pods.',
-    'SR01|SC02': 'Quality on brand and trust suits the fixed base with assembled crews, then the governed hub.',
-    'SR03|SC01': 'Speed on growing existing customers suits the fixed base with assembled crews, then pods.',
-    'SR03|SC03': 'Cost on growing existing customers leans towards pods first, then the fixed base.'
+    'SR02|SC02': 'Quality on winning new customers suits hub and spoke, then pods.',
+    'SR02|SC03': 'Cost on winning new customers suits the orchestrator-led lean team, then pods on a shared platform.',
+    'SR03|SC01': 'Speed on growing existing customers suits pods that own retention outcomes, then the lean team.',
+    'SR03|SC02': 'Quality on growing existing customers suits hub and spoke, then pods.',
+    'SR03|SC03': 'Cost on growing existing customers suits pods on a shared platform first, then the governed hub.'
+  };
+  // Evidence rating per cell, from the evidence test (Dec 2026). partly: a published source supports the direction for this model and measure.
+  // indirect: sources support the principle or describe the model, not this pairing. untested: nothing found either way. None of these is a validated finding.
+  var EVIDENCE = {
+    'SR01|SC01': { level: 'untested', text: 'Hub and spoke is a recognised model (Deloitte). No source links it to speed on brand work.' },
+    'SR01|SC02': { level: 'indirect', text: 'Central standards with embedded execution is described by Deloitte, and BCG describes central content studios. Not tested for brand quality.' },
+    'SR01|SC03': { level: 'partly', text: 'Bain and Gartner support centralising in the AI era, and BCG describes shared platforms. One older McKinsey study found local marketing more efficient.' },
+    'SR02|SC01': { level: 'partly', text: 'Bain links leaders to high experiment rates, and BCG to smaller AI-enabled teams. Much is anecdote or client engagements, not acquisition-specific.' },
+    'SR02|SC02': { level: 'untested', text: 'No source separates quality outcomes by model.' },
+    'SR02|SC03': { level: 'partly', text: 'BCG finds attacker brands run with 10 to 20% fewer marketing staff per $1 billion of revenue (consumer goods).' },
+    'SR03|SC01': { level: 'indirect', text: 'BCG describes lean teams that own retention and growth outcomes. No speed measure for retention.' },
+    'SR03|SC02': { level: 'untested', text: 'No source separates quality outcomes by model.' },
+    'SR03|SC03': { level: 'partly', text: 'BCG describes outcome teams on shared capability platforms, with central governance of data and measurement.' }
   };
   // Points: first choice 2, second choice 1, each multiplied by the measure's rank weight. Rank 1 counts in full; no limit on how many ranks count.
   var POINTS = { first: 2, second: 1 };
@@ -159,7 +179,7 @@
       if (!pick) { pick = [r.arch, c.arch].filter(function (x) { return x && byId(x); }); if (pick.length === 2 && pick[0] === pick[1]) pick = [pick[0]]; }
       if (!pick || !pick.length) { ignored.push((r.label || '') + ' · ' + (c.label || '')); return; }
       var w = rankWeight(m.rank), label = (r.label || '') + ' · ' + (c.label || '');
-      [POINTS.first, POINTS.second].forEach(function (p, i) { var id = pick[i]; if (!id) return; var v = p * w; pts[id] += v; why[id].push({ cell: label, rank: m.rank, points: v }); });
+      [POINTS.first, POINTS.second].forEach(function (p, i) { var id = pick[i]; if (!id) return; var v = p * w; pts[id] += v; why[id].push({ cell: label, key: m.row + '|' + m.col, rank: m.rank, points: v }); });
     });
     var cx = contextPoints(answers), sp = signalPoints(sig);
     // A gap that every model depends on is a foundation to fix whichever model is chosen. Only the extra weight a model puts on it counts against that model,
@@ -211,8 +231,9 @@
     return 'Other';
   }
   // Editable rules (Rules tab). Defaults are copied once so they can be restored.
-  var DEFAULTS = { weights: JSON.parse(JSON.stringify(GAP_WEIGHTS)), points: CONTEXT.map(function (r) { return r.p; }), sigP: SIGNALS.map(function (r) { return r.p; }), sigT: SIGNALS.map(function (r) { return r.thr; }), notReady: NOT_READY, margin: MARGIN, augShare: AUG_SHARE };
+  var DEFAULTS = { cells: DEFAULT_CELLS, weights: JSON.parse(JSON.stringify(GAP_WEIGHTS)), points: CONTEXT.map(function (r) { return r.p; }), sigP: SIGNALS.map(function (r) { return r.p; }), sigT: SIGNALS.map(function (r) { return r.thr; }), notReady: NOT_READY, margin: MARGIN, augShare: AUG_SHARE };
   function setRule(kind, a, b, v) {
+    if (kind === 'cell') { if (CELLS[a] && (!v || byId(v))) CELLS[a][b] = v || ''; return; }
     v = parseFloat(v); if (isNaN(v) || v < 0) return;
     if (kind === 'weight') GAP_WEIGHTS[a][b] = v;
     else if (kind === 'context') CONTEXT[a].p = v;
@@ -223,6 +244,7 @@
     else if (kind === 'augShare') { AUG_SHARE = Math.min(1, v); api.augShare = AUG_SHARE; }
   }
   function resetRules() {
+    Object.keys(DEFAULTS.cells).forEach(function (k) { CELLS[k] = DEFAULTS.cells[k].slice(); });
     Object.keys(DEFAULTS.weights).forEach(function (m) { Object.keys(DEFAULTS.weights[m]).forEach(function (g) { GAP_WEIGHTS[m][g] = DEFAULTS.weights[m][g]; }); });
     CONTEXT.forEach(function (r, i) { r.p = DEFAULTS.points[i]; });
     SIGNALS.forEach(function (r, i) { r.p = DEFAULTS.sigP[i]; r.thr = DEFAULTS.sigT[i]; });
@@ -230,5 +252,5 @@
     api.notReady = NOT_READY; api.margin = MARGIN; api.augShare = AUG_SHARE;
   }
   function byId(id) { return LIST.filter(function (a) { return a.id === id; })[0]; }
-  var api = window.WorkmatikArchetypes = { setRule: setRule, resetRules: resetRules, list: LIST, cells: CELLS, notes: NOTES, points: POINTS, rankWeight: rankWeight, byId: byId, modes: MODES, modelModes: MODEL_MODES, modeLabel: MODE_LABEL, gapAreas: GAP_AREAS, gapWeights: GAP_WEIGHTS, notReady: NOT_READY, gapPenalty: gapPenalty, gapSources: GAP_SOURCES, gapCuts: GAP_CUTS, gapLevels: gapLevels, recommend: recommend, margin: MARGIN, levels: LEVELS, augShare: AUG_SHARE, classifyShape: classifyShape, context: CONTEXT, signalRules: SIGNALS, signalPoints: signalPoints };
+  var api = window.WorkmatikArchetypes = { setRule: setRule, resetRules: resetRules, list: LIST, cells: CELLS, defaultCells: DEFAULT_CELLS, evidence: EVIDENCE, notes: NOTES, points: POINTS, rankWeight: rankWeight, byId: byId, modes: MODES, modelModes: MODEL_MODES, modeLabel: MODE_LABEL, gapAreas: GAP_AREAS, gapWeights: GAP_WEIGHTS, notReady: NOT_READY, gapPenalty: gapPenalty, gapSources: GAP_SOURCES, gapCuts: GAP_CUTS, gapLevels: gapLevels, recommend: recommend, margin: MARGIN, levels: LEVELS, augShare: AUG_SHARE, classifyShape: classifyShape, context: CONTEXT, signalRules: SIGNALS, signalPoints: signalPoints };
 })();

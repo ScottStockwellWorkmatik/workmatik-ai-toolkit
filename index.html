@@ -296,15 +296,15 @@
     <li><b>Gaps.</b> Weak capabilities and skills take points off the models that rely on them most. A gap does not rule a model out: it is shown, so the client sees what to fix. A gap that affects every model is listed once as a foundation to fix first.</li>
   </ol>
   <h3>What each priority points to (first choice, then second)</h3>
-  <div class="table-scroll"><table class="defs">
+  <div class="table-scroll"><table class="defs" id="gridTable">
     <thead><tr><th>Priority</th><th>Speed</th><th>Quality</th><th>Cost</th></tr></thead>
-    <tbody>
-<tr><td>Build brand and trust</td><td><b>Hub and spoke</b> then Governed hub</td><td><b>Fixed base, assembled crews</b> then Governed hub</td><td><b>Governed hub</b> then Fixed base, assembled crews</td></tr>
-<tr><td>Win new customers</td><td><b>Orchestrator-led lean team</b> then Outcome pods</td><td><b>Hub and spoke</b> then Outcome pods</td><td><b>Fixed base, assembled crews</b> then Orchestrator-led lean team</td></tr>
-<tr><td>Grow existing customers</td><td><b>Fixed base, assembled crews</b> then Outcome pods</td><td><b>Hub and spoke</b> then Outcome pods</td><td><b>Outcome pods</b> then Fixed base, assembled crews</td></tr>
+    <tbody id="gridBody">
+<tr><td>Build brand and trust</td><td><b>B Hub and spoke</b> then A Governed hub<br><span class="ev ev-untested">Untested</span></td><td><b>A Governed hub</b> then B Hub and spoke<br><span class="ev ev-indirect">Indirect support</span></td><td><b>A Governed hub</b> then C Outcome pods on a shared platform<br><span class="ev ev-partly">Partly supported</span></td></tr>
+<tr><td>Win new customers</td><td><b>E Orchestrator-led lean team</b> then C Outcome pods on a shared platform<br><span class="ev ev-partly">Partly supported</span></td><td><b>B Hub and spoke</b> then C Outcome pods on a shared platform<br><span class="ev ev-untested">Untested</span></td><td><b>E Orchestrator-led lean team</b> then C Outcome pods on a shared platform<br><span class="ev ev-partly">Partly supported</span></td></tr>
+<tr><td>Grow existing customers</td><td><b>C Outcome pods on a shared platform</b> then E Orchestrator-led lean team<br><span class="ev ev-indirect">Indirect support</span></td><td><b>B Hub and spoke</b> then C Outcome pods on a shared platform<br><span class="ev ev-untested">Untested</span></td><td><b>C Outcome pods on a shared platform</b> then A Governed hub<br><span class="ev ev-partly">Partly supported</span></td></tr>
     </tbody>
   </table></div>
-  <p class="hint">The mappings, weights and answers that add points are the author&rsquo;s judgement and have no published source. They can be changed on the Rules tab of the toolkit and should be tested against real cases.</p>
+  <p class="hint">Revised on 1 December 2026 after testing the grid against published research from McKinsey, BCG, Bain, Gartner, Forrester and academic sources. No source tests these pairings directly, so every cell is a hypothesis. <b>Partly supported</b>: a published source supports the direction. <b>Indirect support</b>: sources describe the model or the principle, not this pairing. <b>Untested</b>: nothing found either way. The weights and answers that add points are the author&rsquo;s judgement. Change any cell on the Rules tab and test it with a client.</p>
 
   <h2>Team shape: pyramid, diamond or hourglass</h2>
   <p class="lead">Shape is the number of people at each level. Think of a kitchen brigade: many commis cooks at the base, a few head chefs at the top. AI changes how many of each the work needs.</p>
@@ -353,6 +353,12 @@
         <label><span class="lbl">Skill domain is a gap at or below (0 to 4)</span><input id="rSkill" type="number" min="0" max="4" step="0.5"></label>
       </div>
     </div>
+    <div class="card" id="gridRulesCard">
+      <h2>Strategy grid: which model each cell points to</h2>
+      <p class="hint">Each cell gives a first and second choice of model. First choice scores 2 points and second 1, divided by the measure&rsquo;s rank. The starting values were revised on 1 December 2026 against published research, and each cell shows its evidence rating. A cell you change is marked as edited and has no evidence rating. Changes reset when you leave the page.</p>
+      <div class="table-scroll"><table id="gridRulesTable"></table></div>
+      <p><button type="button" class="btn" id="btnResetGrid">Restore proposed grid</button></p>
+    </div>
     <div class="card" id="modelRulesCard">
       <h2>Organisation model scoring</h2>
       <p class="hint">These weights decide how the recommended model is chosen. Change a value and the Strategy, Organisation and Roadmap results follow. Values reset when you leave the page. They are the author&rsquo;s proposals to calibrate with real cases.</p>
@@ -395,10 +401,10 @@
 <script src="lib/xlsx.full.min.js"></script>
 <script src="lib/exceljs.min.js"></script>
 <script src="js/workmatik-shared.js?v=6"></script>
-<script src="js/archetypes.js?v=14"></script>
+<script src="js/archetypes.js?v=15"></script>
 <script src="js/strategy-matrix.js?v=10"></script>
 <script src="js/organisation.js?v=5"></script>
-<script src="js/strategy.js?v=31"></script>
+<script src="js/strategy.js?v=32"></script>
 <script src="js/path.js?v=8"></script>
 </body>
 </html>

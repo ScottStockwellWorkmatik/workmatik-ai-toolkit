@@ -302,7 +302,7 @@
     var capScores = F.capability ? F.capability.scores : null, oos = F.capability ? F.capability.oos : null, dom = null;
     if (C.domains) { dom = {}; C.domains.forEach(function (d) { dom[d.d.id] = d.avg; }); }
     var g = AR.gapLevels(capScores, oos, dom), ans = window.WorkmatikOrganisation ? window.WorkmatikOrganisation.answers() : {}, sig = signals(), rec = AR.recommend(SM.state(), g.levels, ans, false, sig);
-    var sec = section('Recommended starting model, to test with your team', 'Points come from your ranked strategy priorities (first choice 2, second choice 1, divided by rank), your Organisation answers, and signals in your Workflow and Roles files. Capability and skills gaps lower a model\u2019s score and are shown as gaps to close. They never remove a model. Weights are working hypotheses.');
+    var sec = section('Recommended starting model, to test with your team', 'Points come from your ranked strategy priorities (first choice 2, second choice 1, divided by rank), your Organisation answers, and signals in your Workflow and Roles files. Capability and skills gaps lower a model\u2019s score and are shown as gaps to close. They never remove a model. Weights are working hypotheses. The strategy grid was revised against published research and each cell carries an evidence rating, but no source tests the pairings directly.');
     if (!rec.best) { sec.appendChild(el('p', null, 'No ranked priority points to a model yet. Give at least one measure a priority on the Strategy tab.')); host.appendChild(sec); return null; }
     var b = rec.best;
     sec.appendChild(el('h3', null, 'Best fit: ' + b.name + (b.notReady ? ' (not ready yet)' : '')));
@@ -314,7 +314,7 @@
     renderTeamsEffort(sec);
     if (rec.common.length) { sec.appendChild(el('h3', null, 'Gaps that affect every model')); sec.appendChild(el('p', null, 'Fix these whichever model you choose: ' + rec.common.map(function (x) { return x.name + (x.level === 2 ? ' (large)' : ' (partial)'); }).join('; ') + '. They are left out of the model scores, apart from the extra weight a model puts on them.')); }
     sec.appendChild(el('h3', null, 'Why ' + b.name));
-    var ul = el('ul'); b.why.forEach(function (w) { ul.appendChild(el('li', null, 'Strategy: ' + w.cell + ' (priority ' + w.rank + ') adds ' + round1(w.points) + '.')); });
+    var ul = el('ul'); b.why.forEach(function (w) { var evl = w.key ? gridState(w.key) : ''; ul.appendChild(el('li', null, 'Strategy: ' + w.cell + ' (priority ' + w.rank + ') adds ' + round1(w.points) + '.' + (evl ? ' Evidence for this cell: ' + EV_LABEL[evl].toLowerCase() + '.' : ''))); });
     b.contextWhy.forEach(function (w) { ul.appendChild(el('li', null, 'Organisation: ' + w.text + ' (' + w.answer + ') adds ' + round1(w.points) + '.')); });
     b.signalWhy.forEach(function (w) { ul.appendChild(el('li', null, (w.src === 'wf' ? 'Workflows: ' : 'Roles: ') + w.text + ' (' + (w.pct ? Math.round(w.value * 100) + '%' : round1(w.value)) + ') adds ' + round1(w.points) + '.')); });
     sec.appendChild(ul);
@@ -710,6 +710,53 @@
   }
 
   // ---------- rules tab and guide
+  // Strategy grid: editable on the Rules tab, and mirrored in the Framework tab table.
+  var GRID_ROWS = [['SR01', 'Build brand and trust'], ['SR02', 'Win new customers'], ['SR03', 'Grow existing customers']], GRID_COLS = [['SC01', 'Speed'], ['SC02', 'Quality'], ['SC03', 'Cost']];
+  var EV_LABEL = { partly: 'Partly supported', indirect: 'Indirect support', untested: 'Untested', edited: 'Edited by you, not evidence rated' };
+  function gridState(k) {
+    var A = window.WorkmatikArchetypes, cur = A.cells[k] || [], def = A.defaultCells[k] || [];
+    return (cur[0] || '') === (def[0] || '') && (cur[1] || '') === (def[1] || '') ? (A.evidence[k] || {}).level || 'untested' : 'edited';
+  }
+  function modelName(id) { var A = window.WorkmatikArchetypes, m = id ? A.byId(id) : null; return m ? id + ' ' + m.name : 'None'; }
+  function renderGridMirror() {
+    var A = window.WorkmatikArchetypes, tb = $('gridBody'); if (!A || !tb) return; tb.textContent = '';
+    GRID_ROWS.forEach(function (r) {
+      var tr = el('tr'); tr.appendChild(el('td', null, r[1]));
+      GRID_COLS.forEach(function (c) {
+        var k = r[0] + '|' + c[0], p = A.cells[k] || [], td = el('td'), b = el('b', null, modelName(p[0]));
+        td.appendChild(b); td.appendChild(document.createTextNode(' then ' + modelName(p[1]))); td.appendChild(el('br'));
+        var lv = gridState(k); td.appendChild(el('span', 'ev ev-' + lv, EV_LABEL[lv])); tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+  function renderGridRules() {
+    var A = window.WorkmatikArchetypes, t = $('gridRulesTable'); if (!A || !t) return; t.textContent = '';
+    var hr = el('tr'); ['Priority'].concat(GRID_COLS.map(function (c) { return c[1]; })).forEach(function (h) { hr.appendChild(el('th', null, h)); });
+    var th = el('thead'); th.appendChild(hr); t.appendChild(th); var tb = el('tbody');
+    GRID_ROWS.forEach(function (r) {
+      var tr = el('tr'); tr.appendChild(el('td', null, r[1]));
+      GRID_COLS.forEach(function (c) {
+        var k = r[0] + '|' + c[0], td = el('td'), cur = A.cells[k] || [], badge = el('span', 'ev ev-' + gridState(k), EV_LABEL[gridState(k)]), note = el('div', 'hint', (A.evidence[k] || {}).text || '');
+        [0, 1].forEach(function (i) {
+          var lb = el('label'); lb.appendChild(el('span', 'lbl', i ? 'Second choice ' : 'First choice '));
+          var sel = el('select'); sel.setAttribute('aria-label', r[1] + ' ' + c[1] + (i ? ' second' : ' first') + ' choice');
+          var none = el('option', null, 'None'); none.value = ''; sel.appendChild(none);
+          A.list.forEach(function (m) { var o = el('option', null, m.id + ' ' + m.name); o.value = m.id; if (cur[i] === m.id) o.selected = true; sel.appendChild(o); });
+          sel.addEventListener('change', function () {
+            A.setRule('cell', k, i, sel.value);
+            var lv = gridState(k); badge.className = 'ev ev-' + lv; badge.textContent = EV_LABEL[lv]; note.style.display = lv === 'edited' ? 'none' : '';
+            renderGridMirror(); if (!$('panel-roadmap').hidden) renderRoadmap();
+          });
+          lb.appendChild(sel); td.appendChild(lb); td.appendChild(el('br'));
+        });
+        td.appendChild(badge); td.appendChild(note); if (gridState(k) === 'edited') note.style.display = 'none'; tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb);
+    var rb = $('btnResetGrid'); if (rb) rb.onclick = function () { var d = A.defaultCells; Object.keys(d).forEach(function (k) { A.setRule('cell', k, 0, d[k][0]); A.setRule('cell', k, 1, d[k][1]); }); renderGridRules(); renderGridMirror(); if (!$('panel-roadmap').hidden) renderRoadmap(); };
+  }
   function renderModelRules() {
     var A = window.WorkmatikArchetypes; if (!A) return;
     function changed() { if (!$('panel-roadmap').hidden) renderRoadmap(); }
@@ -747,9 +794,10 @@
         var t2 = el('td'); t2.appendChild(num(r.p, 0, 5, 0.5, function (v) { A.setRule('signal', i, null, v); }, r.id + ' points')); tr.appendChild(t2); tr.appendChild(el('td', null, r.why)); tb4.appendChild(tr);
       });
       st.appendChild(tb4); }
-    $('btnResetModelRules').onclick = function () { A.resetRules(); renderModelRules(); changed(); };
+    $('btnResetModelRules').onclick = function () { A.resetRules(); renderModelRules(); renderGridRules(); renderGridMirror(); changed(); };
   }
   function renderRules() {
+    renderGridRules(); renderGridMirror();
     renderModelRules();
     var t = $('mapTable'); t.textContent = '';
     var hr = el('tr'); ['Capability category', 'Skill domains'].forEach(function (h) { hr.appendChild(el('th', null, h)); }); var th = el('thead'); th.appendChild(hr); t.appendChild(th); var tb = el('tbody');
