@@ -333,3 +333,4 @@ td.chg.down-bad, .ph.down-bad { color: #B42318; }
 .ev { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-top: 4px; color: #323B4B; }
 .ev-partly { background: #FFF2CC; } .ev-indirect { background: #CDEBFF; } .ev-untested { background: #E5E5E5; } .ev-edited { background: #FFE0B2; }
 #gridRulesTable select { font: inherit; max-width: 100%; margin: 2px 0; }
+.ev-practitioner { background: #D9F0D9; }

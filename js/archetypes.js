@@ -15,7 +15,7 @@
   // "Untested". Model D (Fixed base with assembled crews) has no published support and was removed as a first choice. Every cell remains a hypothesis, editable on the Rules tab.
   var CELLS = {
     'SR01|SC01': ['B', 'A'], 'SR01|SC02': ['A', 'B'], 'SR01|SC03': ['A', 'C'],
-    'SR02|SC01': ['E', 'C'], 'SR02|SC02': ['B', 'C'], 'SR02|SC03': ['E', 'C'],
+    'SR02|SC01': ['D', 'E'], 'SR02|SC02': ['B', 'C'], 'SR02|SC03': ['D', 'E'],
     'SR03|SC01': ['C', 'E'], 'SR03|SC02': ['B', 'C'], 'SR03|SC03': ['C', 'A']
   };
   var DEFAULT_CELLS = JSON.parse(JSON.stringify(CELLS));
@@ -23,22 +23,23 @@
     'SR01|SC01': 'Speed on brand and trust leans towards control, so hub and spoke first, then the governed hub.',
     'SR01|SC02': 'Quality on brand and trust suits central standards, so the governed hub first, then hub and spoke.',
     'SR01|SC03': 'Cost on brand and trust suits central control, so the governed hub first, then pods on a shared platform.',
-    'SR02|SC01': 'Speed on winning new customers suits the orchestrator-led lean team, then pods.',
+    'SR02|SC01': 'Speed on winning new customers suits a pop-up approach: a fixed base with crews assembled around each campaign, then the orchestrator-led lean team.',
     'SR02|SC02': 'Quality on winning new customers suits hub and spoke, then pods.',
-    'SR02|SC03': 'Cost on winning new customers suits the orchestrator-led lean team, then pods on a shared platform.',
+    'SR02|SC03': 'Cost on winning new customers suits paying for capacity only while a campaign runs: a fixed base with assembled crews, then the orchestrator-led lean team.',
     'SR03|SC01': 'Speed on growing existing customers suits pods that own retention outcomes, then the lean team.',
     'SR03|SC02': 'Quality on growing existing customers suits hub and spoke, then pods.',
     'SR03|SC03': 'Cost on growing existing customers suits pods on a shared platform first, then the governed hub.'
   };
   // Evidence rating per cell, from the evidence test (Dec 2026). partly: a published source supports the direction for this model and measure.
+  // practitioner: the author's own experience, with analogous evidence from other fields, but nothing tested in marketing.
   // indirect: sources support the principle or describe the model, not this pairing. untested: nothing found either way. None of these is a validated finding.
   var EVIDENCE = {
     'SR01|SC01': { level: 'untested', text: 'Hub and spoke is a recognised model (Deloitte). No source links it to speed on brand work.' },
     'SR01|SC02': { level: 'indirect', text: 'Central standards with embedded execution is described by Deloitte, and BCG describes central content studios. Not tested for brand quality.' },
     'SR01|SC03': { level: 'partly', text: 'Bain and Gartner support centralising in the AI era, and BCG describes shared platforms. One older McKinsey study found local marketing more efficient.' },
-    'SR02|SC01': { level: 'partly', text: 'Bain links leaders to high experiment rates, and BCG to smaller AI-enabled teams. Much is anecdote or client engagements, not acquisition-specific.' },
+    'SR02|SC01': { level: 'practitioner', text: 'The author has run agile marketing teams this way. Analogous evidence: Stanford flash teams finished in half the time of self-managed teams (a small trial), and familiar crews outperform unfamiliar ones. Not tested in marketing. The second choice has partial support: Bain links leaders to high experiment rates, and BCG to smaller AI-enabled teams.' },
     'SR02|SC02': { level: 'untested', text: 'No source separates quality outcomes by model.' },
-    'SR02|SC03': { level: 'partly', text: 'BCG finds attacker brands run with 10 to 20% fewer marketing staff per $1 billion of revenue (consumer goods).' },
+    'SR02|SC03': { level: 'practitioner', text: 'The author has run agile marketing teams this way. Capacity is paid for only while a campaign runs. Analogous evidence from airline crew management, where BCG reports one carrier cut crew costs by 20%. Not tested in marketing. The second choice has partial support: BCG finds attacker brands run with 10 to 20% fewer marketing staff per $1 billion of revenue (consumer goods).' },
     'SR03|SC01': { level: 'indirect', text: 'BCG describes lean teams that own retention and growth outcomes. No speed measure for retention.' },
     'SR03|SC02': { level: 'untested', text: 'No source separates quality outcomes by model.' },
     'SR03|SC03': { level: 'partly', text: 'BCG describes outcome teams on shared capability platforms, with central governance of data and measurement.' }
@@ -140,7 +141,7 @@
   var CONTEXT_FIELDS = ['compliance_burden', 'ai_maturity_stage', 'breadth', 'data_readiness', 'skill_shape', 'deal_complexity', 'headcount_band', 'org_axis', 'demand_variability'];
   // Workflow and role signals. Computed from the loaded AI Workflow Assessment and AI Roles Assessment files (see signals() in strategy.js).
   // Each rule: source (wf or roles), the measure, the threshold at or above which it counts, the model that gains the points and the reason shown.
-  // No rule favours B or D yet: nothing in these two files separates them from the others. A signal from a file that is not loaded counts as zero ("not assessed"), never as evidence against a model.
+  // wf_camp favours D and matches workflow names, so custom names may not match. No rule favours B yet: nothing in these two files separates them from the others. A signal from a file that is not loaded counts as zero ("not assessed"), never as evidence against a model.
   // Working hypotheses from the research brief and the author's judgement, editable on the Rules tab.
   var SIGNALS = [
     { id: 'wf_risk', src: 'wf', k: 'riskShare', pct: true, thr: 0.5, m: 'A', p: 1, label: 'Share of selected workflows that are high risk (risk 3.5 or more, or a high EU AI Act tier)', why: 'Many high-risk workflows favour central control' },
@@ -149,6 +150,7 @@
     { id: 'rl_auto', src: 'roles', k: 'autoShare', pct: true, thr: 0.25, m: 'E', p: 1, label: 'Share of selected activities classed as full automation', why: 'A large automated share suits people who direct agents' },
     { id: 'rl_orch', src: 'roles', k: 'orchShare', pct: true, thr: 0.3, m: 'E', p: 1, label: 'Share of roles in Orchestrator or Builder mode', why: 'Many Orchestrator and Builder roles suit an orchestrator-led team' },
     { id: 'rl_gov', src: 'roles', k: 'govShare', pct: true, thr: 0.1, m: 'A', p: 1, label: 'Share of roles in Governor mode', why: 'Many Governor roles point to central review and control' },
+    { id: 'wf_camp', src: 'wf', k: 'campShare', pct: true, thr: 0.3, m: 'D', p: 1, label: 'Share of selected workflows that are campaign, launch, event or programme work (matched on the workflow name, so renamed workflows may not count)', why: 'Campaign and launch work comes in bursts, which suits a fixed base with crews assembled around each one' },
     { id: 'wf_dec', src: 'wf', k: 'decShare', pct: true, thr: 0.5, m: 'A', p: 0.5, label: 'Share of selected workflows with a human decision point marked (only when decision points are recorded)', why: 'Many decision points point to central review of who decides' }
   ];
   // sig = { wf: {...} or null, roles: {...} or null }. Returns points and reasons per model.

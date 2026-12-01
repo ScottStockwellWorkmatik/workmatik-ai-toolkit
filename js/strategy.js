@@ -283,7 +283,8 @@
     if (w && w.rows && w.rows.length) {
       var n = w.rows.length, risky = 0, ready = 0, rolesSum = 0;
       w.rows.forEach(function (x) { if (x.r >= 3.5 || x.tier === 'high') risky++; if (x.quad === 'start' || x.quad === 'quick') ready++; rolesSum += (x.roles || []).length; });
-      out.wf = { n: n, riskShare: risky / n, readyShare: ready / n, avgRoles: rolesSum / n };
+      var camp = w.rows.filter(function (x) { return /campaign|launch|event|programme|program\b|promotion/i.test(x.name || ''); }).length;
+      out.wf = { n: n, riskShare: risky / n, readyShare: ready / n, avgRoles: rolesSum / n, campShare: camp / n };
       var anyDec = w.rows.some(function (x) { return x.decisions && x.decisions.length; });
       if (anyDec) out.wf.decShare = w.rows.filter(function (x) { return x.decisions && x.decisions.length; }).length / n;
     }
@@ -712,7 +713,7 @@
   // ---------- rules tab and guide
   // Strategy grid: editable on the Rules tab, and mirrored in the Framework tab table.
   var GRID_ROWS = [['SR01', 'Build brand and trust'], ['SR02', 'Win new customers'], ['SR03', 'Grow existing customers']], GRID_COLS = [['SC01', 'Speed'], ['SC02', 'Quality'], ['SC03', 'Cost']];
-  var EV_LABEL = { partly: 'Partly supported', indirect: 'Indirect support', untested: 'Untested', edited: 'Edited by you, not evidence rated' };
+  var EV_LABEL = { practitioner: 'Practitioner view, not yet tested', partly: 'Partly supported', indirect: 'Indirect support', untested: 'Untested', edited: 'Edited by you, not evidence rated' };
   function gridState(k) {
     var A = window.WorkmatikArchetypes, cur = A.cells[k] || [], def = A.defaultCells[k] || [];
     return (cur[0] || '') === (def[0] || '') && (cur[1] || '') === (def[1] || '') ? (A.evidence[k] || {}).level || 'untested' : 'edited';
